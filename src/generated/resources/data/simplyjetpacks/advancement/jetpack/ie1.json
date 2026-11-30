@@ -5,6 +5,22 @@
       "conditions": {
         "items": [
           {
+            "components": {
+              "simplyjetpacks:jetpack_id": "simplyjetpacks:ie1"
+            },
+            "items": "simplyjetpacks:jetpack"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_jetpack_armored": {
+      "conditions": {
+        "items": [
+          {
+            "components": {
+              "simplyjetpacks:jetpack_id": "simplyjetpacks:ie1_armored"
+            },
             "items": "simplyjetpacks:jetpack"
           }
         ]
@@ -14,7 +30,7 @@
   },
   "display": {
     "description": {
-      "translate": "advancement.simplyjetpacks.jetpack_ie1.description"
+      "translate": "advancements.simplyjetpacks.jetpack_ie1.description"
     },
     "icon": {
       "components": {
@@ -43,12 +59,13 @@
       "id": "simplyjetpacks:jetpack"
     },
     "title": {
-      "translate": "advancement.simplyjetpacks.jetpack_ie1.title"
+      "translate": "advancements.simplyjetpacks.jetpack_ie1.title"
     }
   },
   "requirements": [
     [
-      "has_jetpack"
+      "has_jetpack",
+      "has_jetpack_armored"
     ]
   ],
   "sends_telemetry_event": true

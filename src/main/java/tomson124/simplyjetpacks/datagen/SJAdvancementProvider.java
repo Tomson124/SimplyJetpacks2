@@ -6,6 +6,7 @@ import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.advancements.AdvancementSubProvider;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import tomson124.simplyjetpacks.SimplyJetpacks;
 import tomson124.simplyjetpacks.handlers.RegistryHandler;
+import tomson124.simplyjetpacks.init.SJDataComponentTypes;
 import tomson124.simplyjetpacks.item.Jetpack;
 import tomson124.simplyjetpacks.item.JetpackItem;
 import tomson124.simplyjetpacks.item.JetpackRegistry;
@@ -97,8 +99,8 @@ public class SJAdvancementProvider extends AdvancementProvider {
 
         private AdvancementHolder generateJetpack(AdvancementHolder parent, Jetpack jetpack, Consumer<AdvancementHolder> consumer) {
             ResourceLocation namespace = jetpack.getId();
-            String advancementPath = "advancement." + namespace.getNamespace() + "." + "jetpack_" + namespace.getPath();
-            return Advancement.Builder.advancement().parent(parent)
+            String advancementPath = "advancements." + namespace.getNamespace() + "." + "jetpack_" + namespace.getPath();
+            Advancement.Builder advancement = Advancement.Builder.advancement().parent(parent)
                 .display(
                     JetpackItem.createStack(jetpack, false),
                     Component.translatable(advancementPath + ".title"),
@@ -109,11 +111,29 @@ public class SJAdvancementProvider extends AdvancementProvider {
                     true,
                     false
                 )
-                .requirements(AdvancementRequirements.allOf(List.of("has_jetpack")))
-                // Matches any jetpack: the trigger has no component predicate, and every variant shares an item.
-                .addCriterion("has_jetpack", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        ItemPredicate.Builder.item().of(RegistryHandler.JETPACK.get())))
-                .save(consumer, namespace.getNamespace() + ":" + "jetpack" + "/" + namespace.getPath());
+                .addCriterion("has_jetpack", hasJetpack(namespace));
+
+            ResourceLocation armoredId = ResourceLocation.fromNamespaceAndPath(namespace.getNamespace(), namespace.getPath() + "_armored");
+            Jetpack armored = JetpackRegistry.getInstance().getJetpackById(armoredId);
+            if (armored != Jetpack.UNDEFINED && !armored.disabled) {
+                advancement
+                    .addCriterion("has_jetpack_armored", hasJetpack(armoredId))
+                    .requirements(AdvancementRequirements.anyOf(List.of("has_jetpack", "has_jetpack_armored")));
+            } else {
+                advancement.requirements(AdvancementRequirements.allOf(List.of("has_jetpack")));
+            }
+
+            return advancement.save(consumer, namespace.getNamespace() + ":" + "jetpack" + "/" + namespace.getPath());
+        }
+
+        private static Criterion<InventoryChangeTrigger.TriggerInstance> hasJetpack(ResourceLocation jetpackId) {
+            return InventoryChangeTrigger.TriggerInstance.hasItems(
+                    ItemPredicate.Builder.item()
+                            .of(RegistryHandler.JETPACK.get())
+                            .hasComponents(DataComponentPredicate.builder()
+                                    .expect(SJDataComponentTypes.JETPACK_ID.get(), jetpackId)
+                                    .build())
+            );
         }
     }
 }
