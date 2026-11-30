@@ -1,6 +1,5 @@
 package tomson124.simplyjetpacks.item;
 
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -9,23 +8,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.jetbrains.annotations.NotNull;
 import tomson124.simplyjetpacks.handlers.CommonJetpackHandler;
 import tomson124.simplyjetpacks.handlers.RegistryHandler;
 import tomson124.simplyjetpacks.hud.IHUDInfoProvider;
 import tomson124.simplyjetpacks.init.SJDataComponentTypes;
-import tomson124.simplyjetpacks.model.JetpackModelLayers;
 import tomson124.simplyjetpacks.util.JetpackUtil;
 import tomson124.simplyjetpacks.util.KeyboardUtil;
 import tomson124.simplyjetpacks.util.SJTextUtil;
@@ -52,24 +45,6 @@ public class JetpackItem extends ArmorItem implements IHUDInfoProvider {
         stack.set(DataComponents.RARITY, jetpack.rarity);
         stack.set(SJDataComponentTypes.JETPACK_ENERGY, charged || jetpack.creative ? jetpack.capacity : 0);
         return stack;
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    private static class Rendering implements IClientItemExtensions {
-        private static final JetpackItem.Rendering INSTANCE = new JetpackItem.Rendering();
-
-        private Rendering() {
-        }
-
-        @Override
-        public @NotNull HumanoidModel<?> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, HumanoidModel<?> original) {
-            return JetpackModelLayers.JETPACK_MODEL;
-        }
-    }
-
-    @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(Rendering.INSTANCE, RegistryHandler.JETPACK.get());
     }
 
     @Override
