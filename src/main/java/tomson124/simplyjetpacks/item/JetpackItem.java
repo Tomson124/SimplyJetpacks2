@@ -258,6 +258,7 @@ public class JetpackItem extends ArmorItem implements IHUDInfoProvider {
             double hoverSpeed = CommonJetpackHandler.isInverted(player) == CommonJetpackHandler.isHoldingDown(player) ? jetpack.speedHoverSlow : jetpack.speedHover;
             boolean flyKeyDown = force || CommonJetpackHandler.isHoldingUp(player);
             boolean descendKeyDown = CommonJetpackHandler.isHoldingDown(player);
+            double throttle = getThrottle(stack);
             double currentAccel = jetpack.accelVert * (player.getDeltaMovement().get(Direction.Axis.Y) < 0.3D ? 2.5D : 1.0D);
             double currentSpeedVertical = jetpack.speedVert * (player.isInWater() ? 0.4D : 1.0D);
             double speedVerticalHover = jetpack.speedHover;
@@ -285,7 +286,7 @@ public class JetpackItem extends ArmorItem implements IHUDInfoProvider {
 
                     double baseSpeedSideways = jetpack.speedSide;
                     double sprintSpeedModifier = jetpack.sprintSpeedModifier;
-                    double speedSideways = (player.isCrouching() ? baseSpeedSideways * 0.5D : baseSpeedSideways) * getThrottle(stack);
+                    double speedSideways = (player.isCrouching() ? baseSpeedSideways * 0.5D : baseSpeedSideways) * throttle;
                     double speedForward = (player.isSprinting() ? speedSideways * sprintSpeedModifier : speedSideways);
 
                     if (CommonJetpackHandler.isHoldingForwards(player)) {

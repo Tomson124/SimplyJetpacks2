@@ -1,11 +1,9 @@
 package tomson124.simplyjetpacks.screen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -36,7 +34,7 @@ public class JetpackScreen extends Screen {
     private final JetpackItem jetpackItem;
     private final ItemStack jetpackStack;
 
-    private ImageButton engine, hover, ehover, charger;
+    private Button engine, hover, ehover, charger;
     private ExtendedSlider slider;
     /** Last throttle sent to the server, so we only send on change rather than every frame. */
     private int lastSentThrottle;
@@ -54,18 +52,18 @@ public class JetpackScreen extends Screen {
         int relX = (this.width - WIDTH) / 2;
         int relY = (this.height - HEIGHT) / 2;
 
-        addRenderableWidget(this.engine = new ImageButton(relX + 120, relY + 16, 20, 20, new WidgetSprites(JETPACK_TEXTURE, JETPACK_TEXTURE), button -> PacketDistributor.sendToServer(new PayloadToggleEngine())));
+        addRenderableWidget(this.engine = new SheetButton(relX + 120, relY + 16, 176, button -> PacketDistributor.sendToServer(new PayloadToggleEngine())));
 
         if (jetpackItem != null) {
             var jetpack = JetpackUtil.getJetpack(jetpackStack);
 
-            addRenderableWidget(this.hover = new ImageButton(relX + 120, relY + 38, 20, 20, new WidgetSprites(JETPACK_TEXTURE, JETPACK_TEXTURE), button -> PacketDistributor.sendToServer(new PayloadToggleHover())));
+            addRenderableWidget(this.hover = new SheetButton(relX + 120, relY + 38, 216, button -> PacketDistributor.sendToServer(new PayloadToggleHover())));
             this.hover.active = jetpack.hoverMode;
 
-            addRenderableWidget(this.charger = new ImageButton(relX + 142, relY + 16, 20, 20, new WidgetSprites(JETPACK_TEXTURE, JETPACK_TEXTURE), button -> PacketDistributor.sendToServer(new PayloadToggleCharger())));
+            addRenderableWidget(this.charger = new SheetButton(relX + 142, relY + 16, 196, button -> PacketDistributor.sendToServer(new PayloadToggleCharger())));
             this.charger.active = jetpack.chargerMode;
 
-            addRenderableWidget(this.ehover = new ImageButton(relX + 142, relY + 38, 20, 20, new WidgetSprites(JETPACK_TEXTURE, JETPACK_TEXTURE), button -> PacketDistributor.sendToServer(new PayloadToggleEHover())));
+            addRenderableWidget(this.ehover = new SheetButton(relX + 142, relY + 38, 236, button -> PacketDistributor.sendToServer(new PayloadToggleEHover())));
             this.ehover.active = jetpack.emergencyHoverMode;
         }
 
@@ -77,13 +75,22 @@ public class JetpackScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        // Vanilla blur + darkening first, then the panel on top of it so the panel stays sharp.
+        super.renderBackground(graphics, mouseX, mouseY, partialTicks);
         int relX = (this.width - WIDTH) / 2;
         int relY = (this.height - HEIGHT) / 2;
-
-        RenderSystem.setShaderTexture(0, JETPACK_TEXTURE);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         graphics.blit(JETPACK_TEXTURE, relX, relY, 0, 0, WIDTH, HEIGHT);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        // In 1.21 super.render() draws the (blurred) background itself, so everything of ours
+        // that is not part of the panel has to be drawn after it, or it ends up under the blur.
+        super.render(graphics, mouseX, mouseY, partialTicks);
+
+        int relX = (this.width - WIDTH) / 2;
+        int relY = (this.height - HEIGHT) / 2;
 
         assert minecraft.screen != null;
         float halfScreenHeight = minecraft.screen.height / 2f;
@@ -96,7 +103,6 @@ public class JetpackScreen extends Screen {
                 relX + 55, relY + 25, relX + 105, relY + 95,
                 40, 0.0625F, angleX, angleY, minecraft.player);
         graphics.drawCenteredString(minecraft.font, jetpackStack.getHoverName(), relX + 88, relY + 5, 0xFFFFFF);
-        RenderSystem.setShaderTexture(0, JETPACK_TEXTURE);
 
         if (slider.getValueInt() != lastSentThrottle) {
             lastSentThrottle = slider.getValueInt();
@@ -145,7 +151,6 @@ public class JetpackScreen extends Screen {
                 graphics.renderTooltip(font, text, mouseX, mouseY);
             }
         }
-        super.render(graphics, mouseX, mouseY, partialTicks);
     }
 
     private int getEnergyBarAmount() {
@@ -159,6 +164,29 @@ public class JetpackScreen extends Screen {
             return (int) (j != 0 && i != 0 ? (long) i * 78 / j : 0);
         }
         return 0;
+    }
+
+    /**
+     * A 20x20 button drawn straight from {@code jetpack_screen.png}. In 1.21 {@code ImageButton}/{@code WidgetSprites}
+     * only take GUI-atlas sprite ids, so pointing them at the sheet rendered the missing texture.
+     * Each button owns one column of the sheet: row 0 is normal, row 20 hovered and row 40 disabled.
+     */
+    private static final class SheetButton extends Button {
+        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SimplyJetpacks.MODID, "textures/gui/jetpack_screen.png");
+        private static final int SIZE = 20;
+
+        private final int u;
+
+        SheetButton(int x, int y, int u, OnPress onPress) {
+            super(x, y, SIZE, SIZE, Component.empty(), onPress, DEFAULT_NARRATION);
+            this.u = u;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            int v = !this.active ? 40 : this.isHoveredOrFocused() ? 20 : 0;
+            graphics.blit(TEXTURE, getX(), getY(), u, v, SIZE, SIZE);
+        }
     }
 
     @Override
